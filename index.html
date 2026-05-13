@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>mère — WORLDWIDE</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 100%; height: 100%;
+    background: #000;
+    overflow: hidden;
+    font-family: Arial, Helvetica, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  canvas { display: block; position: fixed; top: 0; left: 0; z-index: 0; }
+
+  #overlay {
+    position: fixed; inset: 0; z-index: 10;
+    display: flex; align-items: center; justify-content: center;
+    pointer-events: none;
+  }
+
+  .slide {
+    position: absolute;
+    display: flex; align-items: center; justify-content: center;
+    width: 100%; height: 100%;
+    opacity: 0;
+    transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .slide.active { opacity: 1; }
+  .slide-col {
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+  }
+
+  .slide-text {
+    color: #fff;
+    font-weight: 700;
+    font-size: clamp(1rem, 3.5vw, 2.4rem);
+    letter-spacing: 0.35em;
+    text-transform: uppercase;
+    text-align: center;
+    line-height: 1.6;
+  }
+
+  .slide-logo img {
+    width: clamp(200px, 30vw, 380px);
+    height: auto;
+    filter: brightness(1);
+  }
+
+  .slide-final {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 50px;
+  }
+
+  .enter-btn {
+    color: rgba(255,255,255,0.7);
+    font-family: Arial, Helvetica, sans-serif;
+    font-weight: 700;
+    font-size: 11px;
+    letter-spacing: 0.4em;
+    text-transform: uppercase;
+    text-decoration: none;
+    padding: 14px 40px;
+    border: 1px solid rgba(255,255,255,0.25);
+    transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+    pointer-events: auto;
+    cursor: pointer;
+  }
+  .enter-btn:hover {
+    color: #fff;
+    border-color: rgba(255,255,255,0.6);
+    letter-spacing: 0.5em;
+  }
+
+  #enter-wrap {
+    position: fixed;
+    bottom: 12%;
+    left: 0; right: 0;
+    display: flex;
+    justify-content: center;
+    z-index: 15;
+    opacity: 1;
+  }
+
+  @media (max-width: 768px) {
+    .slide-text {
+      font-size: clamp(0.85rem, 5vw, 1.4rem);
+      letter-spacing: 0.25em;
+      padding: 0 20px;
+    }
+    .slide-logo img {
+      width: clamp(160px, 55vw, 260px);
+    }
+    .enter-btn {
+      font-size: 10px;
+      padding: 12px 30px;
+      letter-spacing: 0.3em;
+    }
+    .enter-btn:hover {
+      letter-spacing: 0.4em;
+    }
+    #enter-wrap { bottom: 8%; }
+  }
+
+  .vignette {
+    position: fixed; inset: 0; z-index: 5;
+    background: radial-gradient(ellipse 60% 60% at 50% 50%, transparent 30%, rgba(0,0,0,0.7) 100%);
+    pointer-events: none;
+  }
+  .gradient-top {
+    position: fixed; top: 0; left: 0; right: 0; height: 30%; z-index: 5;
+    background: linear-gradient(to bottom, rgba(0,0,0,0.4), transparent);
+    pointer-events: none;
+  }
+  .gradient-bottom {
+    position: fixed; bottom: 0; left: 0; right: 0; height: 30%; z-index: 5;
+    background: linear-gradient(to top, rgba(0,0,0,0.5), transparent);
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+
+<div class="vignette"></div>
+<div class="gradient-top"></div>
+<div class="gradient-bottom"></div>
+
+<div id="overlay">
+  <div class="slide" id="s0"></div>
+  <div class="slide" id="s1"><div class="slide-logo"><img src="mere-logo.svg" alt="mère"></div></div>
+  <div class="slide" id="s2"><div class="slide-text">WORLDWIDE</div></div>
+  <div class="slide" id="s3"><div class="slide-text">25 SEPTEMBER</div></div>
+  <div class="slide" id="s4"><div class="slide-logo"><img src="mere-logo.svg" alt="mère"></div></div>
+</div>
+
+<div id="enter-wrap">
+  <a href="https://www.mère.design" class="enter-btn">ENTER SITE</a>
+</div>
+
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js" } }
+</script>
+<script type="module">
+import * as THREE from 'three';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x000000);
+
+const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 200);
+camera.position.set(0, 0.3, 5.8);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, innerWidth < 768 ? 1.5 : 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.8;
+document.body.appendChild(renderer.domElement);
+
+const loader = new THREE.TextureLoader();
+const maxAniso = renderer.capabilities.getMaxAnisotropy();
+const tex = (path) => {
+  const t = loader.load(path);
+  t.wrapS = THREE.RepeatWrapping;
+  t.wrapT = THREE.ClampToEdgeWrapping;
+  t.minFilter = THREE.LinearMipMapLinearFilter;
+  t.magFilter = THREE.LinearFilter;
+  t.anisotropy = maxAniso;
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+};
+
+const diffuse = tex('earth/Diffuse_2K.png');
+const bump = tex('earth/Bump_2K.png');
+bump.colorSpace = THREE.LinearSRGBColorSpace;
+const nightLights = tex('earth/Night_lights_2K.png');
+const oceanMask = tex('earth/Ocean_Mask_2K.png');
+oceanMask.colorSpace = THREE.LinearSRGBColorSpace;
+
+const earthMat = new THREE.MeshPhongMaterial({
+  map: diffuse,
+  bumpMap: bump,
+  bumpScale: 0.03,
+  specularMap: oceanMask,
+  specular: new THREE.Color(0x222233),
+  shininess: 12,
+  emissiveMap: nightLights,
+  emissive: new THREE.Color(0xffcc88),
+  emissiveIntensity: 0.35,
+});
+
+const isMobile = innerWidth < 768;
+const segments = isMobile ? 96 : 256;
+const earthGeo = new THREE.SphereGeometry(2, segments, segments);
+const earth = new THREE.Mesh(earthGeo, earthMat);
+earth.rotation.y = Math.PI;
+scene.add(earth);
+
+const atmosGeo = new THREE.SphereGeometry(2.08, 64, 64);
+const atmosMat = new THREE.ShaderMaterial({
+  vertexShader: `
+    varying vec3 vNormal;
+    void main() {
+      vNormal = normalize(normalMatrix * normal);
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+  fragmentShader: `
+    varying vec3 vNormal;
+    void main() {
+      float intensity = pow(0.62 - dot(vNormal, vec3(0.0, 0.0, 1.0)), 3.5);
+      gl_FragColor = vec4(0.35, 0.55, 1.0, 1.0) * intensity * 0.5;
+    }
+  `,
+  transparent: true,
+  side: THREE.BackSide,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending,
+});
+scene.add(new THREE.Mesh(atmosGeo, atmosMat));
+
+const starCount = isMobile ? 600 : 1500;
+const starPos = new Float32Array(starCount * 3);
+for (let i = 0; i < starCount; i++) {
+  const r = 30 + Math.random() * 70;
+  const theta = Math.random() * Math.PI * 2;
+  const phi = Math.acos(2 * Math.random() - 1);
+  starPos[i*3] = r * Math.sin(phi) * Math.cos(theta);
+  starPos[i*3+1] = r * Math.sin(phi) * Math.sin(theta);
+  starPos[i*3+2] = r * Math.cos(phi);
+}
+const starGeo = new THREE.BufferGeometry();
+starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({
+  size: 0.06, color: 0xffffff, transparent: true, opacity: 0.4, sizeAttenuation: true, depthWrite: false,
+})));
+
+const sunLight = new THREE.DirectionalLight(0xffeedd, 3.5);
+sunLight.position.set(5, 2, 5);
+scene.add(sunLight);
+
+const fillLight = new THREE.DirectionalLight(0x667799, 1.5);
+fillLight.position.set(-5, -1, -3);
+scene.add(fillLight);
+
+scene.add(new THREE.AmbientLight(0x2a3a4a, 1.0));
+
+const rimLight = new THREE.PointLight(0x446699, 0.8, 20, 2);
+rimLight.position.set(-4, 1, -3);
+scene.add(rimLight);
+
+const backLight = new THREE.DirectionalLight(0x335577, 1.0);
+backLight.position.set(-3, 0, -5);
+scene.add(backLight);
+
+window.addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+const clock = new THREE.Clock();
+function animate() {
+  requestAnimationFrame(animate);
+  const t = clock.getElapsedTime();
+  earth.rotation.y = t * 0.06;
+  earth.rotation.x = 0.1;
+  camera.position.x = Math.sin(t * 0.015) * 0.3;
+  camera.position.y = 0.3 + Math.sin(t * 0.02) * 0.15;
+  camera.lookAt(0, 0, 0);
+  renderer.render(scene, camera);
+}
+animate();
+
+// --- SEQUENCE ---
+const TIMING = [
+  { id: 's0', dur: 800 },
+  { id: 's1', dur: 2200 },
+  { id: 's0', dur: 400 },
+  { id: 's2', dur: 2000 },
+  { id: 's0', dur: 400 },
+  { id: 's3', dur: 2000 },
+  { id: 's0', dur: 400 },
+  { id: 's4', dur: 999999 },
+];
+
+let step = 0;
+const enterWrap = document.getElementById('enter-wrap');
+function showSlide() {
+  document.querySelectorAll('.slide').forEach(s => s.classList.remove('active'));
+  if (step >= TIMING.length) return;
+  const cur = TIMING[step];
+  document.getElementById(cur.id)?.classList.add('active');
+  setTimeout(() => { step++; showSlide(); }, cur.dur);
+}
+showSlide();
+</script>
+</body>
+</html>
